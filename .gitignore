@@ -1,0 +1,21 @@
+# Data: keep the folders, ignore the files
+data/raw/*
+data/interim/*
+data/processed/*
+!data/**/.gitkeep
+
+# Models
+models/*.pkl
+models/*.joblib
+
+# Python
+__pycache__/
+*.pyc
+.ipynb_checkpoints/
+.venv/
+venv/
+
+# Secrets and editor/OS files
+.env
+.DS_Store
+.vscode/
