@@ -1,9 +1,19 @@
 """Data ingestion: raw CSV -> PostgreSQL."""
+
+from pathlib import Path
+from sqlalchemy import text
+
+
+# def run_query(sql_path: str, params: dict) -> pd.DataFrame:
+#     """Run a .sql file with bound parameters and return a DataFrame."""
+#     query = Path(sql_path).read_text()
+#     return pd.read_sql(text(query), get_engine(), params=params)
+
 import pandas as pd
 
 from src.db import get_engine
 
-RAW_PATH = "data/raw/online_retail_II.csv"  # change to your exact file name
+RAW_PATH = "data/raw/online_retail_II.csv"  
 
 COLUMN_MAP = {
     "Invoice": "invoice",
@@ -32,6 +42,11 @@ def load_raw_csv(path: str = RAW_PATH) -> pd.DataFrame:
 def load_to_postgres(df: pd.DataFrame, table: str = "transactions") -> None:
     """Append rows into the table created by sql/schema.sql."""
     df.to_sql(table, get_engine(), if_exists="append", index=False, chunksize=5000)
+
+def run_query(sql_path: str, params: dict) -> pd.DataFrame:
+    """Run a .sql file with bound parameters and return a DataFrame."""
+    query = Path(sql_path).read_text()
+    return pd.read_sql(text(query), get_engine(), params=params)
 
 
 if __name__ == "__main__":
