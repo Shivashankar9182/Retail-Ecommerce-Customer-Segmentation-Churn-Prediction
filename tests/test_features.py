@@ -1,4 +1,7 @@
 import pandas as pd
+import numpy as np
+
+from src.features import log_transform_rfm
 
 from src.features import compute_rfm
 
@@ -28,3 +31,15 @@ def test_values_are_correct():
 def test_guest_rows_excluded():
     rfm = compute_rfm(_df(), "2020-02-01")
     assert len(rfm) == 2
+
+
+
+def test_log_transform_reduces_skew():
+    rfm = pd.DataFrame({
+        "recency": [1, 5, 10, 400],
+        "frequency": [1, 1, 2, 90],
+        "monetary": [10.0, 20.0, 30.0, 50000.0],
+    })
+    out = log_transform_rfm(rfm)
+    assert out["monetary"].skew() < rfm["monetary"].skew()
+    assert np.isfinite(out.values).all()
