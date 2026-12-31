@@ -64,3 +64,40 @@ def test_churn_label_marks_returning_customer_as_retained():
     rfm = compute_rfm(df, "2020-01-15")
     y = build_churn_label(df, rfm.index, "2020-01-15", horizon_days=30)
     assert y.loc[1] == 0  # bought on 2020-01-20, inside the window
+
+#day12
+from src.features import add_behaviour_features
+
+
+def _tx():
+    return pd.DataFrame({
+        "customer_id": [1, 1, 2],
+        "invoice": ["A", "B", "C"],
+        "stock_code": ["x", "y", "x"],
+        "invoice_date": pd.to_datetime(["2020-01-01", "2020-01-20", "2020-01-10"]),
+        "revenue": [10.0, 20.0, 5.0],
+    })
+
+
+def _features(df, cutoff):
+    return add_behaviour_features(df, compute_rfm(df, cutoff), cutoff)
+
+
+def test_behaviour_feature_values():
+    f = _features(_tx(), "2020-02-01")
+    assert f.loc[1, "avg_order_value"] == 15.0
+    assert f.loc[1, "tenure_days"] == 31
+    assert f.loc[1, "n_unique_products"] == 2
+    assert f.loc[1, "avg_days_between_orders"] == 19
+    assert f.loc[2, "avg_days_between_orders"] == 22  # single order -> tenure
+
+
+def test_features_ignore_future_rows():
+    """The leakage test: adding purchases AFTER the cutoff must change nothing."""
+    future = pd.DataFrame({
+        "customer_id": [1], "invoice": ["Z"], "stock_code": ["new"],
+        "invoice_date": pd.to_datetime(["2020-02-10"]), "revenue": [999.0],
+    })
+    before = _features(_tx(), "2020-02-01")
+    after = _features(pd.concat([_tx(), future], ignore_index=True), "2020-02-01")
+    pd.testing.assert_frame_equal(before, after)
